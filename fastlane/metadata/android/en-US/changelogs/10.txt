@@ -1,0 +1,11 @@
+Coffee 1.7.0
+
+What's New
+- Replaced the widget bottom sheet with a widget screen.
+- Added controls to rotate widget shapes in 90° steps and flip them horizontally.
+- Added a Settings screen and moved Alternate Mode and About there to keep the home screen clean.
+
+What's Changed
+- Removed widget pinning logic.
+- Sped up app startup, animations, and widget updates.
+- Dropped an unused icon library and removed the unused network access permission.
