@@ -2,7 +2,6 @@ package com.openappslabs.coffee.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import com.openappslabs.coffee.ui.theme.Dimens
@@ -33,6 +31,8 @@ fun WidgetTheme(
     modifier: Modifier = Modifier
 ) {
     val surfaceVariantDimmed = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    val defaultKey = WidgetVariant.DEFAULT.key
+    val materialKey = WidgetVariant.MATERIAL.key
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -44,36 +44,48 @@ fun WidgetTheme(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            WidgetVariant.entries.forEach { variant ->
-                val isSelected = selectedVariant == variant.key
-                FilledTonalButton(
-                    onClick = { onVariantSelected(variant.key) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(Dimens.ButtonHeightCompact),
-                    shape = ButtonSmallShape,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = if (isSelected)
-                            MaterialTheme.colorScheme.primaryContainer
-                        else
-                            surfaceVariantDimmed,
-                        contentColor = if (isSelected)
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        else
-                            MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    Text(
-                        text = variant.key.uppercase(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            FilledTonalButton(
+                onClick = { onVariantSelected(defaultKey) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Dimens.ButtonHeightCompact),
+                shape = ButtonSmallShape,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = if (selectedVariant == defaultKey)
+                        MaterialTheme.colorScheme.primaryContainer
+                    else
+                        surfaceVariantDimmed,
+                    contentColor = if (selectedVariant == defaultKey)
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    else
+                        MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Text("DEFAULT")
+            }
+
+            FilledTonalButton(
+                onClick = { onVariantSelected(materialKey) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Dimens.ButtonHeightCompact),
+                shape = ButtonSmallShape,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = if (selectedVariant == materialKey)
+                        MaterialTheme.colorScheme.primaryContainer
+                    else
+                        surfaceVariantDimmed,
+                    contentColor = if (selectedVariant == materialKey)
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    else
+                        MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Text("MATERIAL")
             }
         }
     }
