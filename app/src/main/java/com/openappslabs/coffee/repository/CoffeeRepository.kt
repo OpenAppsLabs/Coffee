@@ -10,15 +10,24 @@ import com.openappslabs.coffee.services.CoffeeService
 import com.openappslabs.coffee.services.CoffeeTileService
 import com.openappslabs.coffee.utils.Constants
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class CoffeeRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val dataStore: CoffeeDataStore
+    private val dataStore: CoffeeDataStore,
+    private val widgetRepository: WidgetRepository
 ) {
-    fun toggleCoffee(isActive: Boolean, duration: Int) {
+    suspend fun toggleCoffee(isActive: Boolean, duration: Int) {
+        if (!isActive && !CoffeeService.isRunning) {
+            dataStore.setCoffeeStatus(false)
+            syncExternalSurfaces()
+            return
+        }
+
         val intent = Intent(context, CoffeeService::class.java).apply {
             if (isActive) {
                 putExtra(Constants.Service.EXTRA_DURATION_MINUTES, duration)
@@ -28,8 +37,6 @@ class CoffeeRepository @Inject constructor(
         }
 
         ContextCompat.startForegroundService(context, intent)
-
-        requestTileUpdate()
     }
 
     fun requestTileUpdate() {
@@ -38,10 +45,12 @@ class CoffeeRepository @Inject constructor(
                 context,
                 ComponentName(context, CoffeeTileService::class.java)
             )
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        }
     }
-    
-    suspend fun updateStatus(isActive: Boolean, endTime: Long = 0L) {
-        dataStore.setCoffeeStatus(isActive, endTime)
+
+    suspend fun syncExternalSurfaces() = withContext(Dispatchers.IO) {
+        requestTileUpdate()
+        widgetRepository.updateAllWidgets()
     }
 }

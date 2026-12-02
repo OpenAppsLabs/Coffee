@@ -24,6 +24,8 @@ object Constants {
     object Widget {
         const val KEY_SHAPE = "widget_shape"
         const val KEY_VARIANT = "widget_variant"
+        const val KEY_ROTATION = "widget_rotation"
+        const val KEY_FLIP = "widget_flip"
     }
 
     object IntentExtras {

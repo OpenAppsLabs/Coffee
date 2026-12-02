@@ -3,7 +3,6 @@ package com.openappslabs.coffee.services
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
 import com.openappslabs.coffee.data.CoffeeDataStore
 import com.openappslabs.coffee.repository.CoffeeRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -18,28 +17,22 @@ import javax.inject.Inject
 class BootReceiver : BroadcastReceiver() {
     @Inject lateinit var coffeeRepository: CoffeeRepository
     @Inject lateinit var dataStore: CoffeeDataStore
+    @Inject lateinit var screenRetentionManager: ScreenRetentionManager
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
-            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
+        ) return
 
         val pendingResult = goAsync()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         scope.launch {
             try {
-                val savedTimeout = dataStore.getSavedOriginalTimeout()
-                if (savedTimeout != null) {
-                    if (Settings.System.canWrite(context)) {
-                        try {
-                            Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, savedTimeout)
-                        } catch (_: Exception) {}
-                    }
-                    dataStore.setSavedOriginalTimeout(null)
-                }
-                coffeeRepository.updateStatus(false)
+                screenRetentionManager.restore()
+                dataStore.setCoffeeStatus(false)
                 coffeeRepository.requestTileUpdate()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
             } finally {
                 scope.cancel()
                 pendingResult.finish()
