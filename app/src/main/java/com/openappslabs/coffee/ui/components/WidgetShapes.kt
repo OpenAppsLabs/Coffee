@@ -18,8 +18,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,18 +39,18 @@ import com.openappslabs.coffee.ui.theme.WidgetShapeLibrary
 private val CardShape = RoundedCornerShape(Dimens.CornerLarge)
 private val ItemShape = RoundedCornerShape(Dimens.CornerLarge)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WidgetShapes(
     selectedShapeName: String,
     onShapeSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
-    val shapeList = remember { WidgetShapeLibrary.getShapeEntries() }
+    val rawPolygonList = remember { WidgetShapeLibrary.getRawPolygons().toList() }
 
-    val currentSelection = remember(selectedShapeName, shapeList) {
-        if (selectedShapeName.isEmpty() && shapeList.isNotEmpty()) {
-            shapeList.first().first
+    val currentSelection = remember(selectedShapeName) {
+        if (selectedShapeName.isEmpty() && rawPolygonList.isNotEmpty()) {
+            rawPolygonList.first().first
         } else {
             selectedShapeName
         }
@@ -86,17 +88,15 @@ fun WidgetShapes(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(
-                    items = shapeList,
+                    items = rawPolygonList,
                     key = { it.first },
                     contentType = { "shape_item" }
-                ) { (name, shape) ->
+                ) { (name, polygon) ->
+                    val shape = polygon.toShape()
                     ShapeItem(
                         shape = shape,
                         isSelected = name == currentSelection,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onShapeSelected(name)
-                        }
+                        onClick = { onShapeSelected(name) }
                     )
                 }
             }
@@ -111,6 +111,7 @@ private fun ShapeItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val backgroundColor = if (isSelected) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
@@ -129,7 +130,10 @@ private fun ShapeItem(
             .aspectRatio(1f)
             .clip(ItemShape)
             .background(backgroundColor)
-            .clickable(onClick = onClick)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
             .padding(12.dp)
     ) {
         Box(

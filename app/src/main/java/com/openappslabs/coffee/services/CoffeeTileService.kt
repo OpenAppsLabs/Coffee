@@ -50,6 +50,7 @@ class CoffeeTileService : TileService() {
             try {
                 val currentState = dataStore.coffeeState.first()
                 val newActive = !currentState.isActive
+                coffeeRepository.updateStatus(newActive)
                 coffeeRepository.toggleCoffee(newActive, currentState.duration)
             } catch (e: Exception) {
             }

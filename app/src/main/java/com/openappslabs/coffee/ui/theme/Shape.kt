@@ -1,19 +1,14 @@
 package com.openappslabs.coffee.ui.theme
 
-import android.graphics.Matrix
-import android.graphics.Path as AndroidPath
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.rectangle
-import androidx.graphics.shapes.toPath
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 object WidgetShapeLibrary {
@@ -64,53 +59,16 @@ object WidgetShapeLibrary {
         )
     }
 
-    private val shapesCache by lazy {
-        rawPolygonsCache.mapValues { (_, polygon) -> PolygonShape(polygon) }
+    @Composable
+    fun getAllShapes(): Map<String, Shape> {
+        val polygons = remember { rawPolygonsCache }
+
+        return buildMap {
+            polygons.forEach { (name, polygon) ->
+                put(name, polygon.toShape())
+            }
+        }
     }
-
-    private val shapeEntriesCache by lazy {
-        shapesCache.toList()
-    }
-
-    fun getShapes(): Map<String, Shape> = shapesCache
-
-    fun getShapeEntries(): List<Pair<String, Shape>> = shapeEntriesCache
 
     fun getRawPolygons(): Map<String, RoundedPolygon> = rawPolygonsCache
-
-    fun warmUp() {
-        shapeEntriesCache.forEach { (_, shape) ->
-            (shape as? PolygonShape)?.warmUpPath()
-        }
-    }
-}
-
-private class PolygonShape(private val polygon: RoundedPolygon) : Shape {
-    private val basePath: AndroidPath by lazy { polygon.toPath() }
-    private val matrix = Matrix()
-    private var lastSize = Size.Unspecified
-    private var lastOutline: Outline.Generic? = null
-
-    fun warmUpPath() {
-        basePath
-    }
-
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density
-    ): Outline {
-        val cached = lastOutline
-        if (cached != null && lastSize == size) {
-            return cached
-        }
-        matrix.reset()
-        matrix.setScale(size.width, size.height)
-        val scaledPath = AndroidPath()
-        basePath.transform(matrix, scaledPath)
-        val outline = Outline.Generic(scaledPath.asComposePath())
-        lastSize = size
-        lastOutline = outline
-        return outline
-    }
 }

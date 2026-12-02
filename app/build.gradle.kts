@@ -108,6 +108,9 @@ dependencies {
     // Datastore
     implementation(libs.androidx.datastore.preferences)
 
+    // Icons
+    implementation(libs.androidx.compose.material.icons.extended)
+
     // Shapes (For Widgets)
     implementation(libs.androidx.graphics.shapes)
 
