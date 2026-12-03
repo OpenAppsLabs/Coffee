@@ -45,6 +45,9 @@ fun OnboardingScreen(
     val onBatteryClick = remember(permissionHandler) {
         { permissionHandler.requestBatteryExemption() }
     }
+    val onWriteSettingsClick = remember(permissionHandler) {
+        { permissionHandler.requestWriteSettingsPermission() }
+    }
     val onOpenSettingsClick = remember(permissionHandler) {
         { permissionHandler.openSettings() }
     }
@@ -78,18 +81,21 @@ fun OnboardingScreen(
                         explanation = "Show timer status in your tray.",
                         onClick = onNotificationClick
                     )
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(2.dp)
-                            .background(MaterialTheme.colorScheme.surface)
-                    )
+                    SectionDivider()
                     PermissionCard(
                         icon = painterResource(id = R.drawable.battery_warning),
                         title = "Battery optimization",
                         granted = permissionHandler.isBatteryOptimizationIgnored,
                         explanation = "Ensure reliable background operation.",
                         onClick = onBatteryClick
+                    )
+                    SectionDivider()
+                    PermissionCard(
+                        icon = painterResource(id = R.drawable.sliders_horizontal),
+                        title = "Modify system settings",
+                        granted = permissionHandler.isWriteSettingsGranted,
+                        explanation = "Optional, required for Alternate Mode.",
+                        onClick = onWriteSettingsClick
                     )
                 }
 
@@ -111,6 +117,16 @@ fun OnboardingScreen(
             )
         }
     }
+}
+
+@Composable
+private fun SectionDivider() {
+    Spacer(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(2.dp)
+            .background(MaterialTheme.colorScheme.surface)
+    )
 }
 
 @Composable

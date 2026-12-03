@@ -86,16 +86,16 @@ abstract class BaseCoffeeWidget : GlanceAppWidget() {
 
             val isDynamic = variant == "Material" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-            val backgroundColor = if (isDynamic) {
-                if (coffeeState.isActive) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant
-            } else {
-                ColorProvider(if (coffeeState.isActive) Color.Black else DarkGray)
+            val backgroundColor = when {
+                !coffeeState.isActive -> ColorProvider(DarkGray)
+                isDynamic -> GlanceTheme.colors.primary
+                else -> ColorProvider(Color.Black)
             }
 
-            val contentColor = if (isDynamic) {
-                if (coffeeState.isActive) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSurfaceVariant
-            } else {
-                ColorProvider(if (coffeeState.isActive) Color.White else ContentGray)
+            val contentColor = when {
+                !coffeeState.isActive -> ColorProvider(ContentGray)
+                isDynamic -> GlanceTheme.colors.onPrimary
+                else -> ColorProvider(Color.White)
             }
 
             GlanceTheme {

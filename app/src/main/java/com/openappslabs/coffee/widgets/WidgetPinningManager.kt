@@ -40,6 +40,5 @@ fun handleWidgetPinning(
             bundle,
             successCallback
         )
-        activity?.moveTaskToBack(true)
     }
 }
