@@ -11,11 +11,17 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import java.io.IOException
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
@@ -62,6 +68,16 @@ class CoffeeDataStore(context: Context) {
             )
         }
         .distinctUntilChanged()
+
+    private val sharedScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
+
+    val sharedCoffeeState: StateFlow<CoffeeState> by lazy {
+        coffeeState.stateIn(
+            scope = sharedScope,
+            started = SharingStarted.Eagerly,
+            initialValue = CoffeeState()
+        )
+    }
 
     fun observeIsActive(): Flow<Boolean> = coffeeState.map { it.isActive }.distinctUntilChanged()
     fun observeDuration(): Flow<Int> = coffeeState.map { it.duration }.distinctUntilChanged()
