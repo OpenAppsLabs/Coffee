@@ -1,0 +1,12 @@
+Coffee 1.7.1
+
+What's New
+- Improved permission handling: manage battery optimization in Settings, set up Alternate Mode during onboarding, and recover cleanly if notifications are turned off later.
+
+What's Changed
+- Adding a widget no longer minimizes the app.
+- Inactive widgets now share a cleaner dark gray look.
+- Polished the widget editor layout and close button.
+
+Bug Fixes
+- Fixed the Alternate Mode switch jumping when opening Settings.
