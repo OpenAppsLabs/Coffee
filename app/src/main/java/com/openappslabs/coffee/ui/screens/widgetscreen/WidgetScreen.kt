@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,7 +56,10 @@ import com.openappslabs.coffee.ui.components.Header
 import com.openappslabs.coffee.ui.components.WidgetPreview
 import com.openappslabs.coffee.ui.components.WidgetShapes
 import com.openappslabs.coffee.ui.components.WidgetTheme
+import com.openappslabs.coffee.ui.components.WidgetTransform
 import com.openappslabs.coffee.ui.theme.Dimens
+import com.openappslabs.coffee.ui.theme.WidgetContentGray
+import com.openappslabs.coffee.ui.theme.WidgetDarkGray
 import com.openappslabs.coffee.ui.theme.WidgetShapeLibrary
 import com.openappslabs.coffee.utils.findActivity
 import com.openappslabs.coffee.widgets.WidgetVariant
@@ -64,7 +69,7 @@ private val ButtonLargeShape = RoundedCornerShape(Dimens.CornerLarge)
 private val ColorAnimationSpec = tween<Color>(durationMillis = Dimens.AnimDurationStandard)
 private val MorphAnimationSpec = tween<Float>(durationMillis = Dimens.AnimDurationStandard)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WidgetScreen(
     onNavigateBack: () -> Unit = {},
@@ -83,36 +88,58 @@ fun WidgetScreen(
         mutableStateOf(Morph(start = initialPolygon, end = initialPolygon))
     }
     val morphProgress = remember { Animatable(1f) }
+    val transformAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    var targetRotation by remember { mutableFloatStateOf(uiState.rotation.toFloat()) }
+    val rotationAnimatable = remember { Animatable(uiState.rotation.toFloat()) }
+    val flipScaleAnimatable = remember { Animatable(if (uiState.isFlipped) -1f else 1f) }
 
     LaunchedEffect(uiState.isLoaded) {
         if (uiState.isLoaded) {
             val loadedPolygon = rawPolygons[uiState.selectedShapeName] ?: fallbackPolygon
             morph = Morph(loadedPolygon, loadedPolygon)
             morphProgress.snapTo(1f)
+            targetRotation = uiState.rotation.toFloat()
+            rotationAnimatable.snapTo(targetRotation)
+            flipScaleAnimatable.snapTo(if (uiState.isFlipped) -1f else 1f)
         }
     }
 
     val animatedShape = remember(morph) {
         MorphShape(morph = morph, progressProvider = { morphProgress.value })
     }
+    var isPreviewActive by remember { mutableStateOf(true) }
+
+    LaunchedEffect(uiState.selectedVariant) {
+        isPreviewActive = true
+    }
 
     val animatedColor by animateColorAsState(
-        targetValue = if (uiState.selectedVariant == WidgetVariant.MATERIAL.key) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            Color.Black
+        targetValue = when {
+            !isPreviewActive -> WidgetDarkGray
+            uiState.selectedVariant == WidgetVariant.MATERIAL.key -> MaterialTheme.colorScheme.primary
+            else -> Color.Black
         },
         label = "ColorAnimation",
         animationSpec = ColorAnimationSpec
     )
 
     val animatedIconColor by animateColorAsState(
-        targetValue = if (uiState.selectedVariant == WidgetVariant.MATERIAL.key) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            Color.White
+        targetValue = when {
+            !isPreviewActive -> WidgetContentGray
+            uiState.selectedVariant == WidgetVariant.MATERIAL.key -> MaterialTheme.colorScheme.onPrimary
+            else -> Color.White
         },
         label = "IconColorAnimation",
+        animationSpec = ColorAnimationSpec
+    )
+
+    val animatedBorderColor by animateColorAsState(
+        targetValue = if (isPreviewActive) {
+            Color.Transparent
+        } else {
+            WidgetContentGray.copy(alpha = 0.35f)
+        },
+        label = "BorderColorAnimation",
         animationSpec = ColorAnimationSpec
     )
 
@@ -202,16 +229,47 @@ fun WidgetScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.PaddingMedium),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 WidgetPreview(
                     shape = animatedShape,
                     backgroundColor = animatedColor,
                     iconColor = animatedIconColor,
+                    borderColor = animatedBorderColor,
+                    rotationProvider = { rotationAnimatable.value },
+                    scaleXProvider = { flipScaleAnimatable.value },
+                    onClick = { isPreviewActive = !isPreviewActive },
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                )
+
+                WidgetTransform(
+                    rotationDegrees = uiState.rotation,
+                    isFlipped = uiState.isFlipped,
+                    onRotateClick = {
+                        viewModel.rotateShape()
+                        targetRotation += 90f
+                        val nextTarget = targetRotation
+                        scope.launch {
+                            rotationAnimatable.animateTo(
+                                targetValue = nextTarget,
+                                animationSpec = transformAnimationSpec
+                            )
+                        }
+                    },
+                    onFlipClick = {
+                        val nextFlipped = !uiState.isFlipped
+                        viewModel.toggleFlip()
+                        scope.launch {
+                            flipScaleAnimatable.animateTo(
+                                targetValue = if (nextFlipped) -1f else 1f,
+                                animationSpec = transformAnimationSpec
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxHeight()
                 )
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

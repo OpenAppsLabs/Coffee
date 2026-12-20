@@ -18,12 +18,15 @@ object Constants {
         
         const val ACTION_STOP = "com.openappslabs.coffee.ACTION_STOP"
         const val ACTION_EXTEND = "com.openappslabs.coffee.ACTION_EXTEND"
+        const val ACTION_REFRESH_WAKELOCK = "com.openappslabs.coffee.ACTION_REFRESH_WAKELOCK"
         const val EXTRA_DURATION_MINUTES = "DURATION_MINUTES"
     }
 
     object Widget {
         const val KEY_SHAPE = "widget_shape"
         const val KEY_VARIANT = "widget_variant"
+        const val KEY_ROTATION = "widget_rotation"
+        const val KEY_FLIPPED = "widget_flipped"
     }
 
     object IntentExtras {

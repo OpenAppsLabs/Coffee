@@ -20,11 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.openappslabs.coffee.BuildConfig
 import com.openappslabs.coffee.R
-import com.openappslabs.coffee.ui.components.AboutDivider
 import com.openappslabs.coffee.ui.components.AboutMeCard
 import com.openappslabs.coffee.ui.components.AboutRow
-import com.openappslabs.coffee.ui.components.AboutSectionCard
 import com.openappslabs.coffee.ui.components.Header
+import com.openappslabs.coffee.ui.components.SectionCard
+import com.openappslabs.coffee.ui.components.SectionDivider
 import com.openappslabs.coffee.utils.Constants
 import java.time.Year
 
@@ -73,48 +73,46 @@ fun AboutScreen(
         ) {
             AboutMeCard()
 
-            AboutSectionCard {
+            SectionCard {
                 AboutRow(
                     label = "APP",
                     value = "Coffee",
                     iconPainter = painterResource(id = R.drawable.app_icon),
-                    showChevron = false,
-                    onClick = {}
+                    showChevron = false
                 )
-                AboutDivider()
+                SectionDivider()
                 AboutRow(
                     label = "VERSION",
                     value = appVersion,
                     iconPainter = painterResource(id = R.drawable.version),
-                    showChevron = false,
-                    onClick = {}
+                    showChevron = false
                 )
             }
 
-            AboutSectionCard {
+            SectionCard {
                 AboutRow(
                     label = "ORGANIZATION",
                     value = "Open Apps Labs",
                     iconPainter = painterResource(id = R.drawable.user),
                     onClick = onOpenGithub
                 )
-                AboutDivider()
+                SectionDivider()
                 AboutRow(
                     label = "SOURCE CODE",
                     value = "Coffee",
-                    iconPainter = painterResource(id = R.drawable.code),
+                    iconPainter = painterResource(id = R.drawable.github),
                     onClick = onOpenSource
                 )
             }
 
-            AboutSectionCard {
+            SectionCard {
                 AboutRow(
                     label = "SUPPORT",
                     value = "openappslabs@gmail.com",
                     iconPainter = painterResource(id = R.drawable.mail),
                     onClick = onSupportEmail
                 )
-                AboutDivider()
+                SectionDivider()
                 AboutRow(
                     label = "LICENSE",
                     value = "GNU GPL v3.0",
@@ -123,13 +121,12 @@ fun AboutScreen(
                 )
             }
 
-            AboutSectionCard {
+            SectionCard {
                 AboutRow(
-                    label = "Made WITH LOVE",
+                    label = "MADE WITH LOVE",
                     value = "Open Apps Labs \u00A9 $year",
                     iconPainter = painterResource(id = R.drawable.heart),
                     tint = Color.Red.copy(alpha = 0.7f),
-                    onClick = {},
                     showChevron = false
                 )
             }

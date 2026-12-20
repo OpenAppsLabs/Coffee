@@ -18,7 +18,9 @@ object WidgetShapeRenderer {
         shapeName: String,
         color: Color,
         widthPx: Int,
-        heightPx: Int
+        heightPx: Int,
+        rotationDegrees: Int = 0,
+        isFlipped: Boolean = false
     ): Bitmap {
         val w = widthPx.coerceAtLeast(1)
         val h = heightPx.coerceAtLeast(1)
@@ -37,8 +39,15 @@ object WidgetShapeRenderer {
             val polygons = WidgetShapeLibrary.getRawPolygons()
             val polygon = polygons[shapeName] ?: MaterialShapes.Circle
             val path = polygon.toPath()
+            val normalizedRotation = ((rotationDegrees % 360) + 360) % 360
             val matrix = Matrix().apply {
                 postScale(w.toFloat(), h.toFloat())
+                if (normalizedRotation != 0) {
+                    postRotate(normalizedRotation.toFloat(), w / 2f, h / 2f)
+                }
+                if (isFlipped) {
+                    postScale(-1f, 1f, w / 2f, h / 2f)
+                }
             }
             path.transform(matrix)
             canvas.drawPath(path, paint)

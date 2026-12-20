@@ -13,6 +13,8 @@ fun handleWidgetPinning(
     context: Context,
     shape: String,
     variant: String,
+    rotation: Int = 0,
+    isFlipped: Boolean = false,
     manager: AppWidgetManager,
     activity: Activity?
 ) {
@@ -22,6 +24,8 @@ fun handleWidgetPinning(
         val callbackIntent = Intent(context, receiverClass).apply {
             putExtra(Constants.Widget.KEY_SHAPE, shape)
             putExtra(Constants.Widget.KEY_VARIANT, variant)
+            putExtra(Constants.Widget.KEY_ROTATION, rotation)
+            putExtra(Constants.Widget.KEY_FLIPPED, isFlipped)
         }
 
         val successCallback = PendingIntent.getBroadcast(
@@ -32,7 +36,7 @@ fun handleWidgetPinning(
         )
 
         val bundle = Bundle()
-        val previewViews = createApiPreview(context, shape, variant)
+        val previewViews = createApiPreview(context, shape, variant, rotation, isFlipped)
         bundle.putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, previewViews)
 
         manager.requestPinAppWidget(

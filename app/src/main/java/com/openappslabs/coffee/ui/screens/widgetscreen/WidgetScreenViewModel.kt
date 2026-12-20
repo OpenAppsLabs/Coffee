@@ -6,7 +6,6 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.Immutable
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -17,11 +16,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.openappslabs.coffee.ui.navigation.Screen
-import com.openappslabs.coffee.utils.Constants
 import com.openappslabs.coffee.widgets.CoffeeWidget
+import com.openappslabs.coffee.widgets.FLIPPED_KEY
+import com.openappslabs.coffee.widgets.ROTATION_KEY
+import com.openappslabs.coffee.widgets.SHAPE_KEY
 import com.openappslabs.coffee.widgets.VARIANT_KEY
 import com.openappslabs.coffee.widgets.WidgetVariant
 import com.openappslabs.coffee.widgets.handleWidgetPinning
+import com.openappslabs.coffee.widgets.normalizeWidgetRotation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -33,12 +35,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-private val SHAPE_KEY = stringPreferencesKey(Constants.Widget.KEY_SHAPE)
-
 @Immutable
 data class WidgetUiState(
     val selectedShapeName: String = "Circle",
     val selectedVariant: String = WidgetVariant.DEFAULT.key,
+    val rotation: Int = 0,
+    val isFlipped: Boolean = false,
     val isLoaded: Boolean = false,
     val isSaving: Boolean = false
 )
@@ -71,20 +73,24 @@ class WidgetScreenViewModel @Inject constructor(
                         definition = PreferencesGlanceStateDefinition,
                         glanceId = glanceId
                     )
-                    val shape = prefs[SHAPE_KEY] ?: "Circle"
-                    val variant = sanitizeVariant(prefs[VARIANT_KEY])
-                    shape to variant
+                    WidgetUiState(
+                        selectedShapeName = prefs[SHAPE_KEY] ?: "Circle",
+                        selectedVariant = sanitizeVariant(prefs[VARIANT_KEY]),
+                        rotation = normalizeWidgetRotation(prefs[ROTATION_KEY] ?: 0),
+                        isFlipped = prefs[FLIPPED_KEY] ?: false,
+                        isLoaded = true
+                    )
                 } catch (_: Exception) {
-                    "Circle" to sanitizeVariant(null)
+                    WidgetUiState(
+                        selectedShapeName = "Circle",
+                        selectedVariant = sanitizeVariant(null),
+                        rotation = 0,
+                        isFlipped = false,
+                        isLoaded = true
+                    )
                 }
             }
-            _uiState.update {
-                it.copy(
-                    selectedShapeName = loaded.first,
-                    selectedVariant = loaded.second,
-                    isLoaded = true
-                )
-            }
+            _uiState.update { loaded }
         }
     }
 
@@ -94,6 +100,14 @@ class WidgetScreenViewModel @Inject constructor(
 
     fun selectVariant(variant: String) {
         _uiState.update { it.copy(selectedVariant = sanitizeVariant(variant)) }
+    }
+
+    fun rotateShape() {
+        _uiState.update { it.copy(rotation = (it.rotation + 90) % 360) }
+    }
+
+    fun toggleFlip() {
+        _uiState.update { it.copy(isFlipped = !it.isFlipped) }
     }
 
     fun saveOrPinWidget(activity: Activity?, onDone: () -> Unit) {
@@ -111,6 +125,8 @@ class WidgetScreenViewModel @Inject constructor(
                                 prefs.toMutablePreferences().apply {
                                     this[SHAPE_KEY] = current.selectedShapeName
                                     this[VARIANT_KEY] = current.selectedVariant
+                                    this[ROTATION_KEY] = current.rotation
+                                    this[FLIPPED_KEY] = current.isFlipped
                                 }
                             }
                             CoffeeWidget().update(context, glanceId)
@@ -123,6 +139,8 @@ class WidgetScreenViewModel @Inject constructor(
                         context = context,
                         shape = current.selectedShapeName,
                         variant = current.selectedVariant,
+                        rotation = current.rotation,
+                        isFlipped = current.isFlipped,
                         manager = AppWidgetManager.getInstance(context),
                         activity = activity
                     )

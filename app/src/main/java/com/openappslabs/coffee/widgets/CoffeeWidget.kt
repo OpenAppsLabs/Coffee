@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -64,9 +66,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 val VARIANT_KEY = stringPreferencesKey(Constants.Widget.KEY_VARIANT)
-private val SHAPE_KEY = stringPreferencesKey(Constants.Widget.KEY_SHAPE)
+val SHAPE_KEY = stringPreferencesKey(Constants.Widget.KEY_SHAPE)
+val ROTATION_KEY = intPreferencesKey(Constants.Widget.KEY_ROTATION)
+val FLIPPED_KEY = booleanPreferencesKey(Constants.Widget.KEY_FLIPPED)
 private val DarkGray = WidgetDarkGray
 private val ContentGray = WidgetContentGray
+
+internal fun normalizeWidgetRotation(degrees: Int): Int = ((degrees % 360) + 360) % 360
 
 abstract class BaseCoffeeWidget : GlanceAppWidget() {
 
@@ -83,6 +89,8 @@ abstract class BaseCoffeeWidget : GlanceAppWidget() {
             val prefs = currentState<Preferences>()
             val shapeName = prefs[SHAPE_KEY] ?: "Circle"
             val variant = prefs[VARIANT_KEY] ?: "Default"
+            val rotation = normalizeWidgetRotation(prefs[ROTATION_KEY] ?: 0)
+            val isFlipped = prefs[FLIPPED_KEY] ?: false
 
             val isDynamic = variant == "Material" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
@@ -103,6 +111,9 @@ abstract class BaseCoffeeWidget : GlanceAppWidget() {
                     isActive = coffeeState.isActive,
                     size = size,
                     shapeName = shapeName,
+                    rotation = rotation,
+                    isFlipped = isFlipped,
+                    hideWidgetText = coffeeState.hideWidgetText,
                     backgroundColor = backgroundColor,
                     contentColor = contentColor
                 )
@@ -115,12 +126,15 @@ abstract class BaseCoffeeWidget : GlanceAppWidget() {
         isActive: Boolean,
         size: DpSize,
         shapeName: String,
+        rotation: Int,
+        isFlipped: Boolean,
+        hideWidgetText: Boolean,
         backgroundColor: ColorProvider,
         contentColor: ColorProvider
     ) {
         val context = LocalContext.current
 
-        val shapeBitmap = remember(size, shapeName) {
+        val shapeBitmap = remember(size, shapeName, rotation, isFlipped) {
             val density = context.resources.displayMetrics.density
 
             val isSquareShape = shapeName == "Square"
@@ -134,7 +148,9 @@ abstract class BaseCoffeeWidget : GlanceAppWidget() {
                 shapeName = shapeName,
                 color = Color.White,
                 widthPx = (targetWidth.value * density).toInt(),
-                heightPx = (targetHeight.value * density).toInt()
+                heightPx = (targetHeight.value * density).toInt(),
+                rotationDegrees = rotation,
+                isFlipped = isFlipped
             ).apply {
                 this.density = context.resources.displayMetrics.densityDpi
             }
@@ -165,7 +181,7 @@ abstract class BaseCoffeeWidget : GlanceAppWidget() {
                     modifier = GlanceModifier.fillMaxSize(),
                     colorFilter = ColorFilter.tint(backgroundColor)
                 )
-                WidgetLayoutBuilder(size, contentColor, shapeName)
+                WidgetLayoutBuilder(size, contentColor, shapeName, hideWidgetText)
             }
         }
     }
@@ -174,11 +190,12 @@ abstract class BaseCoffeeWidget : GlanceAppWidget() {
     private fun WidgetLayoutBuilder(
         size: DpSize,
         contentColor: ColorProvider,
-        shapeName: String
+        shapeName: String,
+        hideWidgetText: Boolean
     ) {
         val isTall = size.height >= 100.dp
         val isWide = size.width >= 100.dp
-        val showText = (isTall && isWide) || (shapeName == "Square" && (isTall || isWide))
+        val showText = !hideWidgetText && ((isTall && isWide) || (shapeName == "Square" && (isTall || isWide)))
         val useHorizontal = isWide && !isTall
 
         if (useHorizontal) {
@@ -226,6 +243,8 @@ abstract class BaseCoffeeWidget : GlanceAppWidget() {
 private fun handleWidgetSettings(context: Context, intent: Intent, widget: GlanceAppWidget) {
     val shapeName = intent.getStringExtra(Constants.Widget.KEY_SHAPE) ?: return
     val variantName = intent.getStringExtra(Constants.Widget.KEY_VARIANT) ?: return
+    val rotation = normalizeWidgetRotation(intent.getIntExtra(Constants.Widget.KEY_ROTATION, 0))
+    val isFlipped = intent.getBooleanExtra(Constants.Widget.KEY_FLIPPED, false)
     val appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
 
     if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
@@ -238,6 +257,8 @@ private fun handleWidgetSettings(context: Context, intent: Intent, widget: Glanc
                     prefs.toMutablePreferences().apply {
                         this[SHAPE_KEY] = shapeName
                         this[VARIANT_KEY] = variantName
+                        this[ROTATION_KEY] = rotation
+                        this[FLIPPED_KEY] = isFlipped
                     }
                 }
                 widget.update(context, glanceId)
@@ -284,7 +305,13 @@ class ToggleCoffeeAction : ActionCallback {
     }
 }
 
-fun createApiPreview(context: Context, shapeName: String, variant: String): RemoteViews {
+fun createApiPreview(
+    context: Context,
+    shapeName: String,
+    variant: String,
+    rotation: Int = 0,
+    isFlipped: Boolean = false
+): RemoteViews {
     val displayMetrics = context.resources.displayMetrics
     val density = displayMetrics.density
     val sizePx = (110 * density).toInt()
@@ -300,7 +327,9 @@ fun createApiPreview(context: Context, shapeName: String, variant: String): Remo
         shapeName = shapeName,
         color = Color(bgColor),
         widthPx = sizePx,
-        heightPx = sizePx
+        heightPx = sizePx,
+        rotationDegrees = rotation,
+        isFlipped = isFlipped
     ).apply {
         this.density = displayMetrics.densityDpi
     }

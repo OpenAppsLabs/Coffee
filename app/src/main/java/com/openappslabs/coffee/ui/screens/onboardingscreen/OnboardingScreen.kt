@@ -1,19 +1,13 @@
 package com.openappslabs.coffee.ui.screens.onboardingscreen
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -28,6 +22,8 @@ import com.openappslabs.coffee.ui.components.ContinueButton
 import com.openappslabs.coffee.ui.components.OnboardingHeader
 import com.openappslabs.coffee.ui.components.PermissionCard
 import com.openappslabs.coffee.ui.components.PermissionSettingsCard
+import com.openappslabs.coffee.ui.components.SectionCard
+import com.openappslabs.coffee.ui.components.SectionDivider
 import com.openappslabs.coffee.utils.rememberPermissionHandler
 
 @Composable
@@ -73,7 +69,7 @@ fun OnboardingScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                CardSection {
+                SectionCard {
                     PermissionCard(
                         icon = painterResource(id = R.drawable.bell_ring),
                         title = "Notifications",
@@ -116,29 +112,5 @@ fun OnboardingScreen(
                     .padding(16.dp)
             )
         }
-    }
-}
-
-@Composable
-private fun SectionDivider() {
-    Spacer(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(2.dp)
-            .background(MaterialTheme.colorScheme.surface)
-    )
-}
-
-@Composable
-private fun CardSection(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(0.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(modifier = Modifier.fillMaxWidth(), content = content)
     }
 }
