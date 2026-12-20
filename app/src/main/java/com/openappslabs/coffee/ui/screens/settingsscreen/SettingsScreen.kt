@@ -17,10 +17,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openappslabs.coffee.R
 import com.openappslabs.coffee.ui.components.Header
-import com.openappslabs.coffee.ui.screens.settingsscreen.components.SettingsGroup
+import com.openappslabs.coffee.ui.components.SectionCard
+import com.openappslabs.coffee.ui.components.SectionDivider
 import com.openappslabs.coffee.ui.screens.settingsscreen.components.SettingsItemArrow
 import com.openappslabs.coffee.ui.screens.settingsscreen.components.SettingsItemSwitch
-import com.openappslabs.coffee.ui.screens.settingsscreen.components.TinyGap
 import com.openappslabs.coffee.utils.rememberPermissionHandler
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,7 +84,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                SettingsGroup {
+                SectionCard {
                     SettingsItemSwitch(
                         icon = painterResource(id = R.drawable.sliders_horizontal),
                         title = "Alternate Mode",
@@ -94,7 +94,7 @@ fun SettingsScreen(
                         onCheckedChange = onAlternateModeChange
                     )
 
-                    TinyGap()
+                    SectionDivider()
 
                     SettingsItemArrow(
                         icon = painterResource(id = R.drawable.battery_warning),
@@ -110,7 +110,34 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsGroup {
+                SectionCard {
+                    SettingsItemSwitch(
+                        icon = painterResource(id = R.drawable.sun_dim),
+                        title = "Allow screen dimming",
+                        subtitle = if (coffeeState.isAlternateMode) {
+                            "Unavailable while Alternate Mode is on"
+                        } else {
+                            "Dim display based on system screen timeout"
+                        },
+                        checked = coffeeState.allowDimming,
+                        enabled = !coffeeState.isAlternateMode,
+                        onCheckedChange = viewModel::setAllowDimming
+                    )
+
+                    SectionDivider()
+
+                    SettingsItemSwitch(
+                        icon = painterResource(id = R.drawable.type),
+                        title = "Hide widget text",
+                        subtitle = "Hide the Coffee label on 2x2 and larger widgets",
+                        checked = coffeeState.hideWidgetText,
+                        onCheckedChange = viewModel::setHideWidgetText
+                    )
+                }
+            }
+
+            item {
+                SectionCard {
                     SettingsItemArrow(
                         icon = painterResource(id = R.drawable.info),
                         title = "About",

@@ -36,7 +36,9 @@ data class CoffeeState(
     val isActive: Boolean = false,
     val duration: Int = 5,
     val endTime: Long = 0L,
-    val isAlternateMode: Boolean = false
+    val isAlternateMode: Boolean = false,
+    val allowDimming: Boolean = false,
+    val hideWidgetText: Boolean = false
 )
 
 class CoffeeDataStore(context: Context) {
@@ -49,6 +51,8 @@ class CoffeeDataStore(context: Context) {
         private val END_TIME = longPreferencesKey("end_time")
         private val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
         private val ALTERNATE_MODE = booleanPreferencesKey("alternate_mode")
+        private val ALLOW_DIMMING = booleanPreferencesKey("allow_dimming")
+        private val HIDE_WIDGET_TEXT = booleanPreferencesKey("hide_widget_text")
         private val SAVED_ORIGINAL_TIMEOUT = intPreferencesKey("saved_original_timeout")
         private const val DEFAULT_DURATION = 5
     }
@@ -64,7 +68,9 @@ class CoffeeDataStore(context: Context) {
                 isActive = prefs[IS_ACTIVE] ?: false,
                 duration = prefs[SELECTED_DURATION] ?: DEFAULT_DURATION,
                 endTime = prefs[END_TIME] ?: 0L,
-                isAlternateMode = prefs[ALTERNATE_MODE] ?: false
+                isAlternateMode = prefs[ALTERNATE_MODE] ?: false,
+                allowDimming = prefs[ALLOW_DIMMING] ?: false,
+                hideWidgetText = prefs[HIDE_WIDGET_TEXT] ?: false
             )
         }
         .distinctUntilChanged()
@@ -84,6 +90,10 @@ class CoffeeDataStore(context: Context) {
 
     val alternateMode: Flow<Boolean> = preferencesFlow
         .map { it[ALTERNATE_MODE] ?: false }
+        .distinctUntilChanged()
+
+    val allowDimming: Flow<Boolean> = preferencesFlow
+        .map { it[ALLOW_DIMMING] ?: false }
         .distinctUntilChanged()
 
     suspend fun setCoffeeStatus(active: Boolean, endTime: Long = 0L) {
@@ -111,6 +121,18 @@ class CoffeeDataStore(context: Context) {
     suspend fun setAlternateMode(enabled: Boolean) {
         appContext.dataStore.edit { preferences ->
             preferences[ALTERNATE_MODE] = enabled
+        }
+    }
+
+    suspend fun setAllowDimming(enabled: Boolean) {
+        appContext.dataStore.edit { preferences ->
+            preferences[ALLOW_DIMMING] = enabled
+        }
+    }
+
+    suspend fun setHideWidgetText(hide: Boolean) {
+        appContext.dataStore.edit { preferences ->
+            preferences[HIDE_WIDGET_TEXT] = hide
         }
     }
 

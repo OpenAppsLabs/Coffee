@@ -25,9 +25,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openappslabs.coffee.R
 import com.openappslabs.coffee.services.CoffeeTileService
+import com.openappslabs.coffee.ui.components.CoffeeSplitButton
 import com.openappslabs.coffee.ui.components.Header
 import com.openappslabs.coffee.ui.components.HomeActionButton
-import com.openappslabs.coffee.ui.components.TimeToggleButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,7 +78,7 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            TimeToggleButton(
+            CoffeeSplitButton(
                 coffeeState = coffeeState,
                 onToggle = onToggle,
                 onDurationSelected = onDurationSelected

@@ -19,6 +19,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.glance.appwidget.updateAll
+import com.openappslabs.coffee.MainActivity
 import com.openappslabs.coffee.R
 import com.openappslabs.coffee.data.CoffeeDataStore
 import com.openappslabs.coffee.repository.CoffeeRepository
@@ -71,6 +72,7 @@ class CoffeeService : Service() {
     }
 
     companion object {
+        private const val REQ_OPEN = 0
         private const val REQ_STOP = 1
         private const val REQ_EXTEND = 2
 
@@ -100,6 +102,7 @@ class CoffeeService : Service() {
         when (intent?.action) {
             Constants.Service.ACTION_STOP -> stopCoffee()
             Constants.Service.ACTION_EXTEND -> handleExtend()
+            Constants.Service.ACTION_REFRESH_WAKELOCK -> refreshWakeLock()
             else -> {
                 val durationMinutes = intent?.getIntExtra(Constants.Service.EXTRA_DURATION_MINUTES, -1)
                     ?.takeIf { it != -1 }
@@ -133,6 +136,17 @@ class CoffeeService : Service() {
             handler.post(timerRunnable)
 
             updateTileAndWidgets()
+        }
+    }
+
+    private fun refreshWakeLock() {
+        serviceScope.launch {
+            if (endTimeMillis == 0L) {
+                stopSelf()
+                return@launch
+            }
+            val remainingMinutes = ((endTimeMillis - SystemClock.elapsedRealtime()) / 60_000L).toInt()
+            updateScreenRetention(remainingMinutes)
         }
     }
 
@@ -217,16 +231,24 @@ class CoffeeService : Service() {
         }
     }
 
-    private fun manageWakeLock() {
+    private suspend fun manageWakeLock() {
         wakeLock?.let { lock ->
             try {
                 if (lock.isHeld) lock.release()
             } catch (ignored: Exception) {}
         }
 
+        val allowDimming = dataStore.allowDimming.first()
+        @Suppress("DEPRECATION")
+        val wakeLockLevel = if (allowDimming) {
+            PowerManager.SCREEN_DIM_WAKE_LOCK
+        } else {
+            PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+        }
+
         val powerManager = getSystemService(POWER_SERVICE) as PowerManager
         wakeLock = powerManager.newWakeLock(
-            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+            wakeLockLevel or PowerManager.ON_AFTER_RELEASE,
             "Coffee::ScreenAwakeLock"
         ).apply { setReferenceCounted(false) }
 
@@ -237,14 +259,26 @@ class CoffeeService : Service() {
     }
 
     private fun initNotificationBuilder() {
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+        val openAppIntent = PendingIntent.getActivity(
+            this,
+            REQ_OPEN,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            pendingIntentFlags
+        )
 
         val stopIntent = PendingIntent.getService(this, REQ_STOP,
-            Intent(this, CoffeeService::class.java).apply { action = Constants.Service.ACTION_STOP }, flags)
+            Intent(this, CoffeeService::class.java).apply { action = Constants.Service.ACTION_STOP }, pendingIntentFlags)
 
         notificationBuilder = NotificationCompat.Builder(this, Constants.Service.CHANNEL_ID)
             .setContentTitle("Coffee is Active")
             .setSmallIcon(R.drawable.app_icon)
+            .setContentIntent(openAppIntent)
             .setSilent(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)

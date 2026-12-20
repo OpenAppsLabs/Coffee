@@ -47,7 +47,6 @@ fun rememberPermissionHandler(): PermissionHandlerState {
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         isNotificationGranted = granted
-        // Check for permanent denial immediately after request failure
         if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val rationale = activity?.let {
                 ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
@@ -64,8 +63,7 @@ fun rememberPermissionHandler(): PermissionHandlerState {
                 isNotificationGranted = context.hasNotificationPermission()
                 isBatteryIgnored = context.isBatteryOptimizationIgnored()
                 isWriteSettingsGranted = Settings.System.canWrite(context)
-                
-                // Hide settings prompt if user granted it in settings
+
                 if (isNotificationGranted) {
                     shouldShowSettingsPrompt = false
                 }
