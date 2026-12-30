@@ -4,6 +4,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.openappslabs.coffee.data.CoffeeDataStore
 import com.openappslabs.coffee.repository.CoffeeRepository
+import com.openappslabs.coffee.utils.Constants
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +61,7 @@ class CoffeeTileService : TileService() {
     private fun updateTileState(isActive: Boolean, duration: Int) {
         qsTile?.apply {
             state = if (isActive) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            subtitle = if (isActive) "${duration}m" else "Off"
+            subtitle = if (isActive) Constants.Timer.durationLabel(duration) else "Off"
             updateTile()
         }
     }

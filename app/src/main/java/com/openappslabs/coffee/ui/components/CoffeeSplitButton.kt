@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.openappslabs.coffee.R
 import com.openappslabs.coffee.data.CoffeeState
 import com.openappslabs.coffee.ui.theme.Dimens
+import com.openappslabs.coffee.utils.Constants
 
 private val ArrowAnimationSpec = tween<Float>(
     durationMillis = Dimens.AnimDurationStandard,
@@ -136,7 +137,7 @@ fun CoffeeSplitButton(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "${coffeeState.duration}m",
+                            text = Constants.Timer.durationLabel(coffeeState.duration),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -160,7 +161,7 @@ fun CoffeeSplitButton(
                             modifier = Modifier.size(Dimens.IconSmall)
                         )
                     },
-                    text = { Text("Duration (${coffeeState.duration}m)") },
+                    text = { Text("Duration (${Constants.Timer.durationLabel(coffeeState.duration)})") },
                     onClick = {
                         showPopup = true
                         menuState.dismiss()
@@ -173,6 +174,7 @@ fun CoffeeSplitButton(
     if (showPopup) {
         TimeSelectionDialog(
             currentMinutes = coffeeState.duration,
+            options = Constants.Timer.timeOptions(coffeeState.unlimitedOption),
             onTimeSelected = { newTime ->
                 onDurationSelected(newTime)
                 showPopup = false

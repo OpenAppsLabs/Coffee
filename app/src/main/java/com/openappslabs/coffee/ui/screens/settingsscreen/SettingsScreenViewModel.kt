@@ -41,6 +41,15 @@ class SettingsScreenViewModel @Inject constructor(
         }
     }
 
+    fun setUnlimitedOption(enabled: Boolean) {
+        viewModelScope.launch {
+            if (!enabled && dataStore.sharedCoffeeState.value.duration == Constants.Timer.UNLIMITED) {
+                dataStore.setSelectedDuration(Constants.Timer.LONGEST_FINITE)
+            }
+            dataStore.setUnlimitedOption(enabled)
+        }
+    }
+
     fun setHideWidgetText(hide: Boolean) {
         viewModelScope.launch {
             dataStore.setHideWidgetText(hide)

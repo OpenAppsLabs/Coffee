@@ -38,7 +38,8 @@ data class CoffeeState(
     val endTime: Long = 0L,
     val isAlternateMode: Boolean = false,
     val allowDimming: Boolean = false,
-    val hideWidgetText: Boolean = false
+    val hideWidgetText: Boolean = false,
+    val unlimitedOption: Boolean = false
 )
 
 class CoffeeDataStore(context: Context) {
@@ -53,6 +54,7 @@ class CoffeeDataStore(context: Context) {
         private val ALTERNATE_MODE = booleanPreferencesKey("alternate_mode")
         private val ALLOW_DIMMING = booleanPreferencesKey("allow_dimming")
         private val HIDE_WIDGET_TEXT = booleanPreferencesKey("hide_widget_text")
+        private val UNLIMITED_OPTION = booleanPreferencesKey("unlimited_option")
         private val SAVED_ORIGINAL_TIMEOUT = intPreferencesKey("saved_original_timeout")
         private const val DEFAULT_DURATION = 5
     }
@@ -70,7 +72,8 @@ class CoffeeDataStore(context: Context) {
                 endTime = prefs[END_TIME] ?: 0L,
                 isAlternateMode = prefs[ALTERNATE_MODE] ?: false,
                 allowDimming = prefs[ALLOW_DIMMING] ?: false,
-                hideWidgetText = prefs[HIDE_WIDGET_TEXT] ?: false
+                hideWidgetText = prefs[HIDE_WIDGET_TEXT] ?: false,
+                unlimitedOption = prefs[UNLIMITED_OPTION] ?: false
             )
         }
         .distinctUntilChanged()
@@ -133,6 +136,12 @@ class CoffeeDataStore(context: Context) {
     suspend fun setHideWidgetText(hide: Boolean) {
         appContext.dataStore.edit { preferences ->
             preferences[HIDE_WIDGET_TEXT] = hide
+        }
+    }
+
+    suspend fun setUnlimitedOption(enabled: Boolean) {
+        appContext.dataStore.edit { preferences ->
+            preferences[UNLIMITED_OPTION] = enabled
         }
     }
 
