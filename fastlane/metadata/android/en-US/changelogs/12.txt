@@ -1,0 +1,6 @@
+Coffee 1.8.0
+
+Happy New Year! Thank you for using Coffee and for all your support.
+
+See what's new in 1.8.0 on GitHub:
+https://github.com/OpenAppsLabs/Coffee/releases/tag/v1.8.0
