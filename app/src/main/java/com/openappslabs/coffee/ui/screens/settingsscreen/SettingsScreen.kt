@@ -127,6 +127,17 @@ fun SettingsScreen(
                     SectionDivider()
 
                     SettingsItemSwitch(
+                        icon = painterResource(id = R.drawable.infinity),
+                        title = "Unlimited option",
+                        subtitle = "Swap 120 minutes for ∞ in the duration picker",
+                        checked = coffeeState.unlimitedOption,
+                        enabled = !coffeeState.isActive,
+                        onCheckedChange = viewModel::setUnlimitedOption
+                    )
+
+                    SectionDivider()
+
+                    SettingsItemSwitch(
                         icon = painterResource(id = R.drawable.type),
                         title = "Hide widget text",
                         subtitle = "Hide the Coffee label on 2x2 and larger widgets",

@@ -52,6 +52,12 @@ class CoffeeService : Service() {
     private var endTimeMillis: Long = 0
     private val timerRunnable = object : Runnable {
         override fun run() {
+            if (endTimeMillis == UNLIMITED_END_TIME) {
+                val notification = buildNotification("Staying on indefinitely")
+                notificationManager.notify(Constants.Service.NOTIFICATION_ID, notification)
+                return
+            }
+
             val remainingMillis = endTimeMillis - SystemClock.elapsedRealtime()
 
             if (remainingMillis <= 0) {
@@ -75,6 +81,7 @@ class CoffeeService : Service() {
         private const val REQ_OPEN = 0
         private const val REQ_STOP = 1
         private const val REQ_EXTEND = 2
+        private const val UNLIMITED_END_TIME = Long.MAX_VALUE
 
         @Volatile
         var isRunning = false
@@ -122,15 +129,16 @@ class CoffeeService : Service() {
 
     private fun handleExtend() {
         serviceScope.launch {
-            if (endTimeMillis == 0L) return@launch
+            if (endTimeMillis == 0L || endTimeMillis == UNLIMITED_END_TIME) return@launch
 
-            val extendMillis = dataStore.observeDuration().first() * 60_000L
+            val selectedDuration = dataStore.observeDuration().first()
+            if (selectedDuration == Constants.Timer.UNLIMITED) return@launch
+
+            val extendMillis = selectedDuration * 60_000L
             endTimeMillis = endTimeMillis.coerceAtLeast(SystemClock.elapsedRealtime()) + extendMillis
 
             dataStore.setCoffeeStatus(active = true, endTime = endTimeMillis)
-
-            val remainingMinutes = ((endTimeMillis - SystemClock.elapsedRealtime()) / 60_000L).toInt()
-            updateScreenRetention(remainingMinutes)
+            updateScreenRetention()
 
             handler.removeCallbacks(timerRunnable)
             handler.post(timerRunnable)
@@ -145,24 +153,28 @@ class CoffeeService : Service() {
                 stopSelf()
                 return@launch
             }
-            val remainingMinutes = ((endTimeMillis - SystemClock.elapsedRealtime()) / 60_000L).toInt()
-            updateScreenRetention(remainingMinutes)
+            updateScreenRetention()
         }
     }
 
     private fun startCoffee(durationMinutes: Int) {
         val startTime = SystemClock.elapsedRealtime()
-        val endTime = startTime + (durationMinutes * 60 * 1000L)
+        val isUnlimited = durationMinutes == Constants.Timer.UNLIMITED
+        val endTime = if (isUnlimited) UNLIMITED_END_TIME else startTime + (durationMinutes * 60 * 1000L)
 
         endTimeMillis = endTime
 
         serviceScope.launch {
             dataStore.setCoffeeStatus(active = true, endTime = endTime)
             updateTileAndWidgets()
-            updateScreenRetention(durationMinutes)
+            updateScreenRetention()
         }
 
-        val initialText = String.format(Locale.getDefault(), "Time remaining %02d:00", durationMinutes)
+        val initialText = if (isUnlimited) {
+            "Staying on indefinitely"
+        } else {
+            String.format(Locale.getDefault(), "Time remaining %02d:00", durationMinutes)
+        }
 
         val notification = buildNotification(initialText)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -175,7 +187,7 @@ class CoffeeService : Service() {
         handler.post(timerRunnable)
     }
 
-    private suspend fun updateScreenRetention(durationMinutes: Int) {
+    private suspend fun updateScreenRetention() {
         val isAlternateMode = dataStore.alternateMode.first()
         if (isAlternateMode && Settings.System.canWrite(applicationContext)) {
             var timeout = dataStore.getSavedOriginalTimeout()
@@ -252,10 +264,13 @@ class CoffeeService : Service() {
             "Coffee::ScreenAwakeLock"
         ).apply { setReferenceCounted(false) }
 
-        val remainingMillis = endTimeMillis - SystemClock.elapsedRealtime()
-        val timeout = remainingMillis.coerceAtLeast(0L) + 2000L
-        
-        wakeLock?.acquire(timeout)
+        if (endTimeMillis == UNLIMITED_END_TIME) {
+            wakeLock?.acquire()
+        } else {
+            val remainingMillis = endTimeMillis - SystemClock.elapsedRealtime()
+            val timeout = remainingMillis.coerceAtLeast(0L) + 2000L
+            wakeLock?.acquire(timeout)
+        }
     }
 
     private fun initNotificationBuilder() {
@@ -294,7 +309,7 @@ class CoffeeService : Service() {
         val stopIntent = PendingIntent.getService(this, REQ_STOP,
             Intent(this, CoffeeService::class.java).apply { action = Constants.Service.ACTION_STOP }, flags)
         notificationBuilder.addAction(0, "Stop", stopIntent)
-        if (endTimeMillis > 0) {
+        if (endTimeMillis > 0 && endTimeMillis != UNLIMITED_END_TIME) {
             val extendIntent = PendingIntent.getService(this, REQ_EXTEND,
                 Intent(this, CoffeeService::class.java).apply { action = Constants.Service.ACTION_EXTEND }, flags)
             notificationBuilder.addAction(0, "Extend Time", extendIntent)

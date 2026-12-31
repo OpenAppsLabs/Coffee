@@ -9,7 +9,23 @@ object Constants {
     }
 
     object Timer {
-        val TIME_OPTIONS = listOf(5, 15, 30, 45, 60, 120)
+        const val UNLIMITED = 0
+        const val LONGEST_FINITE = 120
+        val TIME_OPTIONS = listOf(5, 15, 30, 45, 60, LONGEST_FINITE)
+
+        /** Timeout options for the picker; Unlimited takes the place of the longest preset. */
+        fun timeOptions(includeUnlimited: Boolean): List<Int> =
+            if (includeUnlimited) {
+                TIME_OPTIONS.map { if (it == LONGEST_FINITE) UNLIMITED else it }
+            } else {
+                TIME_OPTIONS
+            }
+
+        fun optionLabel(minutes: Int): String =
+            if (minutes == UNLIMITED) "∞" else minutes.toString()
+
+        fun durationLabel(minutes: Int): String =
+            if (minutes == UNLIMITED) "∞" else "${minutes}m"
     }
 
     object Service {

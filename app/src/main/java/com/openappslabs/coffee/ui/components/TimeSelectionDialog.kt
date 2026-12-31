@@ -34,6 +34,7 @@ private val ButtonShape = RoundedCornerShape(Dimens.CornerLarge)
 @Composable
 fun TimeSelectionDialog(
     currentMinutes: Int,
+    options: List<Int>,
     onTimeSelected: (Int) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -73,9 +74,9 @@ fun TimeSelectionDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     maxItemsInEachRow = 3
                 ) {
-                    Constants.Timer.TIME_OPTIONS.forEach { minutes ->
+                    options.forEach { minutes ->
                         val isSelected = minutes == currentMinutes
-                        val label = "$minutes"
+                        val label = Constants.Timer.optionLabel(minutes)
 
                         Button(
                             onClick = {
