@@ -22,7 +22,7 @@ object Constants {
             }
 
         fun optionLabel(minutes: Int): String =
-            if (minutes == UNLIMITED) "Unlimited" else minutes.toString()
+            if (minutes == UNLIMITED) "∞" else minutes.toString()
 
         fun durationLabel(minutes: Int): String =
             if (minutes == UNLIMITED) "∞" else "${minutes}m"

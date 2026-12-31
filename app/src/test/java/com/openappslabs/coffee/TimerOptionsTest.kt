@@ -18,7 +18,7 @@ class TimerOptionsTest {
 
     @Test
     fun unlimitedLabelsDescribeUnlimited() {
-        assertEquals("Unlimited", Constants.Timer.optionLabel(Constants.Timer.UNLIMITED))
+        assertEquals("∞", Constants.Timer.optionLabel(Constants.Timer.UNLIMITED))
         assertEquals("∞", Constants.Timer.durationLabel(Constants.Timer.UNLIMITED))
     }
 
